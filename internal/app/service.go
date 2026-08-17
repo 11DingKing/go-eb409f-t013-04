@@ -64,6 +64,11 @@ func (s *Service) CreatePlan(req CreatePlanRequest) (*domain.BlackStartPlan, err
 	if _, ok := s.store.GetPlan(req.ID); ok {
 		return nil, fmt.Errorf("%w: plan %s already exists", ErrConflict, req.ID)
 	}
+	// A caller that does not report a state of charge gets a full battery; a
+	// zero SOC would put a brand-new plan straight into SOC protection.
+	if req.SOC <= 0 {
+		req.SOC = 100.0
+	}
 	storage := domain.NewStorageUnit(req.SOC, req.TempC, s.cfg.StorageRatedKW, s.cfg.TempLimitC, s.cfg.SOCShedThreshold)
 	plan := domain.NewBlackStartPlan(req.ID, s.cfg.InitiateSLA.Std(), storage, req.Loads)
 	s.store.PutPlan(plan)
